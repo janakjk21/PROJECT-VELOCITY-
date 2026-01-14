@@ -1,0 +1,37 @@
+services:
+  api: &main_app
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    image: new_python_project:${NEW_PYTHON_PROJECT_VERSION:-latest}
+    restart: always
+    env_file:
+      - path: .env
+        required: false
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      NEW_PYTHON_PROJECT_HOST: 0.0.0.0
+      NEW_PYTHON_PROJECT_DB_FILE: /db_data/db.sqlite3
+      NEW_PYTHON_PROJECT_REDIS_HOST: new_python_project-redis
+    volumes:
+      - new_python_project-db-data:/db_data/
+
+  redis:
+    image: redis:8.4.0
+    hostname: "new_python_project-redis"
+    restart: always
+    environment:
+      ALLOW_EMPTY_PASSWORD: "yes"
+    healthcheck:
+      test: redis-cli ping
+      interval: 1s
+      timeout: 3s
+      retries: 50
+
+
+
+volumes:
+  new_python_project-db-data:
+    name: new_python_project-db-data
